@@ -32,18 +32,18 @@ pip install -e .
 
 ### Install Dependencies Manually
 ```bash
-pip install mcp>=1.1.0 python-jobspy>=1.1.82 pandas>=2.1.0 pydantic>=2.0.0
+pip install "mcp[cli]>=1.1.0" python-jobspy>=1.1.82 pandas>=2.1.0 pydantic>=2.0.0
 ```
 
 ## 🔧 Usage
 
 ### Run with uv (Recommended)
 ```bash
-# Development mode with auto-reload
-uv run mcp dev -m jobspy_mcp_server
+# Development mode with MCP Inspector
+uv run mcp dev jobspy_mcp_server/server.py
 
 # Production mode
-uv run mcp run -m jobspy_mcp_server
+uv run mcp run jobspy_mcp_server/server.py
 
 # Direct execution
 uv run python -m jobspy_mcp_server
@@ -263,8 +263,9 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 ## 🚀 Quick Start
 
 1. Install: `uv sync`
-2. Test: `uv run mcp dev -m jobspy_mcp_server`  
+2. Test: `uv run mcp dev jobspy_mcp_server/server.py`
 3. Configure Claude Desktop with the server
+4. Ask Claude: "Find me remote Python jobs using JobSpy"
 
 ## 🐍 Direct Python Execution
 
@@ -277,6 +278,5 @@ python -m jobspy_mcp_server
 # Run with uv
 uv run python -m jobspy_mcp_server
 ```
-4. Ask Claude: "Find me remote Python jobs using JobSpy"
 
 Happy job hunting! 🎯
