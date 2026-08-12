@@ -1,8 +1,0 @@
-# Auto-generated lock file for reproducible installs
-# Generated on 2025-08-04
-# Install with: uv pip sync requirements.lock  (or) pip install -r requirements.lock
-
-mcp==1.10.1
-pandas==2.1.4
-python-jobspy==1.1.82
-pydantic==2.11.7
