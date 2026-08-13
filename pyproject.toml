@@ -4,54 +4,38 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jobspy-mcp-server"
-version = "1.0.0"
-description = "MCP server for JobSpy job scraping library"
-authors = [
-    { name = "JobSpy MCP", email = "jobspy@example.com" }
-]
+version = "2.0.0"
+description = "MCP server exposing the python-jobspy job-board scraper (LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google, Bayt, Naukri, BDJobs)"
+authors = [{ name = "JobSpy MCP" }]
 readme = "README.md"
 license = { file = "LICENSE" }
+requires-python = ">=3.10"
+keywords = ["mcp", "jobspy", "jobs", "scraping", "fastmcp"]
 classifiers = [
     "Programming Language :: Python :: 3 :: Only",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-    "Topic :: Internet :: WWW/HTTP",
-    "Framework :: FastAPI",
 ]
-keywords = ["mcp", "jobspy", "jobs", "scraping", "server"]
-urls = { "Homepage" = "https://github.com/yourorg/jobspy-mcp-server", "Source" = "https://github.com/yourorg/jobspy-mcp-server" }
-requires-python = ">=3.10"
 dependencies = [
-    "fastmcp>=0.2.0",
-    "mcp>=1.1.0",
-    "jobspy>=1.1.82",
+    "fastmcp>=3.4,<4",
+    # Pinned to GitHub main: PyPI (1.1.82, Jul 2025) is missing LinkedIn/Naukri fixes
+    "python-jobspy @ git+https://github.com/speedyapply/JobSpy.git@fda080a373e8226f3fd60635323f5da9af9892b1",
     "pandas>=2.1.0",
     "pydantic>=2.0.0",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=7.0.0",
-    "black>=23.0.0",
-    "mypy>=1.0.0",
-    "pre-commit>=3.0.0",
-]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.24.0"]
 
 [project.scripts]
-jobspy-mcp-server = "jobspy_mcp_server:main"
+jobspy-mcp-server = "jobspy_mcp.server:main"
 
-[tool.black]
-line-length = 88
-target-version = ['py310']
+[tool.hatch.metadata]
+allow-direct-references = true
 
-[tool.mypy]
-python_version = "3.10"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = true
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobspy_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_files = ["test_*.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
+asyncio_mode = "auto"

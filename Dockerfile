@@ -1,23 +1,22 @@
-# -------- JobSpy MCP Server Docker image ----------
-# Build:   docker build -t jobspy-mcp-server .
-# Run:     docker run --rm -it jobspy-mcp-server
-# The container starts the server on stdio; connect via MCP client.
+# JobSpy MCP Server — HTTP transport
+# Build:  docker build -t jobspy-mcp-server .
+# Run:    docker run --rm -p 8000:8000 jobspy-mcp-server
+# Note: job boards often block datacenter IPs; prefer running locally via stdio.
 
 FROM python:3.11-slim
 
-# Install uv (fast lockfile installer) and other build deps
-RUN pip install --no-cache-dir uv
+# git is needed to install python-jobspy from GitHub
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir uv
 
 WORKDIR /app
 
-# Copy project and lockfile first (better cache)
-COPY requirements.lock ./
-RUN uv pip sync requirements.lock
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
 
-# Copy the rest of the source
-COPY . .
+RUN uv pip install --system --no-cache .
 
-# Install editable package (no network; deps already satisfied)
-RUN pip install -e .
-
-CMD ["jobspy-mcp-server"]
+EXPOSE 8000
+CMD ["jobspy-mcp-server", "--http", "--host", "0.0.0.0", "--port", "8000"]
