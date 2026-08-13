@@ -53,6 +53,25 @@ uv run jobspy-mcp-server --http --port 8000
 
 Set `JOBSPY_HTTP_TOKEN` to require a bearer token; without it the endpoint is unauthenticated and should stay on localhost.
 
+#### `--stateless` (HTTP only, opt-in)
+
+By default HTTP mode keeps a short-lived session per client in memory. That is the right default for one process.
+
+If you run more than one process — several workers, or a load balancer in front of several containers — those sessions live on whichever process handled the first request. The next request can land on a different process and fail.
+
+`--stateless` turns sessions off. Each request is handled on its own, so any process can take the next call. Job searches already send everything they need in the request (page with `offset`), so this server does not depend on sessions.
+
+```bash
+uv run jobspy-mcp-server --http --stateless --port 8000
+```
+
+Notes:
+
+- Requires `--http`. Stdio is unchanged, and `--stateless` without `--http` is an error.
+- A single `--http` process does not need it.
+- Progress heartbeats during a scrape still work; they go out on that same request, not via a stored session.
+- Do not use this as a reason to run the scraper serverless. Job boards block datacenter IPs, and JobSpy needs a native TLS library.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -140,7 +159,14 @@ docker build -t jobspy-mcp-server .
 docker run --rm -p 8000:8000 jobspy-mcp-server
 ```
 
-Note: scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`) or prefer running locally.
+The image serves Streamable HTTP on port 8000, with sessions on (same as `--http` without `--stateless`). To turn sessions off:
+
+```bash
+docker run --rm -p 8000:8000 jobspy-mcp-server \
+  jobspy-mcp-server --http --stateless --host 0.0.0.0 --port 8000
+```
+
+Scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`) or prefer running locally.
 
 ## Distribution status
 

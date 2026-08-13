@@ -11,7 +11,7 @@ import pytest
 from fastmcp import Client
 from jobspy.model import Site
 
-from jobspy_mcp.server import MAX_TOTAL_RESULTS, mcp
+from jobspy_mcp.server import MAX_TOTAL_RESULTS, mcp, parse_args
 
 
 def make_job_row(i: int = 0, **overrides) -> dict:
@@ -247,6 +247,40 @@ async def test_prompt():
         )
         text = rendered.messages[0].content.text
         assert "data engineer" in text and "Bangkok" in text
+
+
+def test_parse_args_http_defaults_keep_sessions():
+    args = parse_args(["--http"])
+    assert args.http is True
+    assert args.stateless is False
+
+
+def test_parse_args_stateless_with_http():
+    args = parse_args(["--http", "--stateless", "--port", "9000"])
+    assert args.http is True
+    assert args.stateless is True
+    assert args.port == 9000
+
+
+def test_parse_args_stateless_requires_http():
+    with pytest.raises(SystemExit):
+        parse_args(["--stateless"])
+
+
+def test_main_passes_stateless_http(monkeypatch):
+    from jobspy_mcp import server
+
+    called: dict = {}
+
+    def fake_run(**kwargs):
+        called.update(kwargs)
+
+    monkeypatch.delenv("JOBSPY_HTTP_TOKEN", raising=False)
+    monkeypatch.setattr(server.mcp, "run", fake_run)
+    monkeypatch.setattr("sys.argv", ["jobspy-mcp-server", "--http", "--stateless"])
+    server.main()
+    assert called["transport"] == "http"
+    assert called["stateless_http"] is True
 
 
 async def test_tool_annotations_and_schema():

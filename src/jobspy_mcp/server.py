@@ -2,6 +2,7 @@
 
 Exposes one search tool, two static resources (sites, countries), and a
 job-search prompt. Runs on stdio by default; pass --http for streamable HTTP.
+Add --stateless with --http so any worker can handle any request (no sessions).
 
 Environment variables:
     JOBSPY_PROXIES     Comma-separated proxy list passed to JobSpy.
@@ -377,12 +378,31 @@ def job_search(role: str, location: str = "") -> str:
     )
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="JobSpy MCP server")
-    parser.add_argument("--http", action="store_true", help="Serve streamable HTTP instead of stdio")
+    parser.add_argument(
+        "--http",
+        action="store_true",
+        help="Serve streamable HTTP instead of stdio",
+    )
+    parser.add_argument(
+        "--stateless",
+        action="store_true",
+        help=(
+            "HTTP only: do not keep per-client sessions. Use this with multiple "
+            "workers or a load balancer so any process can handle the next request."
+        ),
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.stateless and not args.http:
+        parser.error("--stateless requires --http")
+    return args
+
+
+def main() -> None:
+    args = parse_args()
 
     if args.http:
         token = os.environ.get("JOBSPY_HTTP_TOKEN")
@@ -396,7 +416,12 @@ def main() -> None:
                 "unauthenticated. Do not expose beyond localhost.",
                 flush=True,
             )
-        mcp.run(transport="http", host=args.host, port=args.port)
+        mcp.run(
+            transport="http",
+            host=args.host,
+            port=args.port,
+            stateless_http=args.stateless,
+        )
     else:
         mcp.run()
 
