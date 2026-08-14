@@ -23,6 +23,12 @@ ENV/
 *.swp
 *.swo
 
+# Cloudflare Worker
+worker/node_modules/
+worker/.wrangler/
+worker/dist/
+worker/.dev.vars
+
 # OS
 .DS_Store
 Thumbs.db

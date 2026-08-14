@@ -6,6 +6,19 @@ An MCP (Model Context Protocol) server that scrapes live job postings from Linke
 
 Job boards aggressively block datacenter IPs, and JobSpy depends on `tls-client` (a native binary). Running the server on your own machine over stdio gives the best scrape success rate. Streamable HTTP mode is available behind a flag if you want to host it (bring your own proxies).
 
+## Cloudflare Workers (hosted MCP)
+
+A TypeScript Worker in [`worker/`](worker/README.md) exposes the same MCP surface (`search_jobs`, `jobspy://sites`, `jobspy://countries`, `job-search`) over Streamable HTTP at `/mcp`. python-jobspy cannot run on Workers, so the hosted server queries Indeed's GraphQL API plus public job APIs (Remotive, Arbeitnow, RemoteOK; optional USAJobs and Adzuna). LinkedIn / Glassdoor / ZipRecruiter / Bayt / Naukri / BDJobs remain local-only.
+
+```bash
+cd worker
+npm install
+npm start                 # http://127.0.0.1:8787/mcp
+npx wrangler deploy       # https://jobspy-mcp-server.<account>.workers.dev/mcp
+```
+
+See [worker/README.md](worker/README.md) for client config, secrets, and board coverage.
+
 ## Installation
 
 Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/).
@@ -170,7 +183,7 @@ Scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`
 
 ## Distribution status
 
-The supported path today is local stdio (clone + `uv sync`). Publishing to PyPI is currently blocked because `python-jobspy` is pinned to a git commit (PyPI rejects direct URL dependencies) — switch to a released version once upstream tags one. For wider distribution, the upgrade paths are an MCPB bundle (requires a privacy policy) or a hosted streamable-HTTP deployment with proxies.
+The supported local path today is stdio (clone + `uv sync`). Publishing to PyPI is currently blocked because `python-jobspy` is pinned to a git commit (PyPI rejects direct URL dependencies) — switch to a released version once upstream tags one. For a hosted URL, deploy the Cloudflare Worker in [`worker/`](worker/README.md). An MCPB bundle is the other distribution path (requires a privacy policy).
 
 ## License
 

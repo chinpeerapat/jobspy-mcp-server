@@ -1,0 +1,10 @@
+# Optional. When set, /mcp requires Authorization: Bearer <token>
+# JOBSPY_HTTP_TOKEN=
+
+# Optional. Unlocks the adzuna site (https://developer.adzuna.com)
+# ADZUNA_APP_ID=
+# ADZUNA_APP_KEY=
+
+# Optional. Unlocks the usajobs site (https://developer.usajobs.gov)
+# USAJOBS_EMAIL=you@example.com
+# USAJOBS_API_KEY=
