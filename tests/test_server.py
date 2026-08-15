@@ -11,7 +11,12 @@ import pytest
 from fastmcp import Client
 from jobspy.model import Site
 
-from jobspy_mcp.server import MAX_TOTAL_RESULTS, mcp, parse_args
+from jobspy_mcp.server import (
+    MAX_TOTAL_RESULTS,
+    _ca_cert_from_env,
+    mcp,
+    parse_args,
+)
 
 
 def make_job_row(i: int = 0, **overrides) -> dict:
@@ -281,6 +286,26 @@ def test_main_passes_stateless_http(monkeypatch):
     server.main()
     assert called["transport"] == "http"
     assert called["stateless_http"] is True
+
+
+def test_ca_cert_from_env_missing_file(monkeypatch, tmp_path):
+    from fastmcp.exceptions import ToolError
+
+    monkeypatch.setenv("JOBSPY_CA_CERT", str(tmp_path / "nope.pem"))
+    with pytest.raises(ToolError, match="not a readable file"):
+        _ca_cert_from_env()
+
+
+def test_ca_cert_from_env_valid_file(monkeypatch, tmp_path):
+    cert = tmp_path / "ca.pem"
+    cert.write_text("dummy")
+    monkeypatch.setenv("JOBSPY_CA_CERT", str(cert))
+    assert _ca_cert_from_env() == str(cert)
+
+
+def test_ca_cert_from_env_blank(monkeypatch):
+    monkeypatch.setenv("JOBSPY_CA_CERT", "  ")
+    assert _ca_cert_from_env() is None
 
 
 async def test_tool_annotations_and_schema():

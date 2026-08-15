@@ -1,0 +1,87 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/mcpb/main/schemas/mcpb-manifest-v0.4.schema.json",
+  "manifest_version": "0.4",
+  "name": "jobspy-mcp-server",
+  "display_name": "JobSpy",
+  "version": "2.0.0",
+  "description": "Search live job postings on LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs from your machine.",
+  "long_description": "JobSpy scrapes current public listings from major job boards and returns compact records (title, company, location, salary, posted date, URL).\n\nIt runs **locally over stdio** because job boards block datacenter IPs and JobSpy needs a native TLS library. Claude Desktop's UV runtime installs Python and dependencies for you — no separate toolchain setup.\n\n**Tool:** `search_jobs` — read-only search with per-site pagination (`offset`). Descriptions are opt-in and truncated.\n\n**Resources:** `jobspy://sites` (board quirks) and `jobspy://countries` (Indeed/Glassdoor country codes).\n\n**Prompt:** `job-search` — a canned multi-board search workflow.\n\nOptional proxies and a custom CA bundle can be set at install time. This server does not apply to jobs, store searches, or send your queries anywhere except the job boards you ask it to scrape.",
+  "author": {
+    "name": "Chin Peerapat",
+    "url": "https://github.com/chinpeerapat"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chinpeerapat/jobspy-mcp-server.git"
+  },
+  "homepage": "https://github.com/chinpeerapat/jobspy-mcp-server",
+  "documentation": "https://github.com/chinpeerapat/jobspy-mcp-server#readme",
+  "support": "https://github.com/chinpeerapat/jobspy-mcp-server/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/jobspy_mcp/__main__.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "jobspy-mcp-server"
+      ],
+      "env": {
+        "JOBSPY_PROXIES": "${user_config.proxies}",
+        "JOBSPY_CA_CERT": "${user_config.caCert}"
+      }
+    }
+  },
+  "user_config": {
+    "proxies": {
+      "type": "string",
+      "title": "Proxies",
+      "description": "Optional comma-separated proxy URLs passed to JobSpy (for example http://user:pass@host:port). Leave blank to scrape directly from your network.",
+      "sensitive": true,
+      "required": false
+    },
+    "caCert": {
+      "type": "file",
+      "title": "CA certificate",
+      "description": "Optional CA certificate bundle for proxied HTTPS. Leave blank to use the system trust store.",
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "search_jobs",
+      "description": "Search live job postings across LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs. Returns compact records; page with offset."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "job-search",
+      "description": "Run a thorough multi-board job search for a role.",
+      "arguments": ["role", "location"],
+      "text": "Find current openings for '${arguments.role}' in ${arguments.location}. Use the search_jobs tool: start with indeed and linkedin, results_wanted=20, hours_old=168. Set location and a sensible country_indeed. Then summarize the best matches in a table (title, company, location, salary, posted date) with links, grouped by fit. Flag postings that look like spam or staffing agencies."
+    }
+  ],
+  "keywords": [
+    "jobs",
+    "job-search",
+    "linkedin",
+    "indeed",
+    "glassdoor",
+    "scraping",
+    "careers"
+  ],
+  "license": "MIT",
+  "privacy_policies": [
+    "https://github.com/chinpeerapat/jobspy-mcp-server/blob/main/PRIVACY.md"
+  ],
+  "compatibility": {
+    "claude_desktop": ">=1.0.0",
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  }
+}

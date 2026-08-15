@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import time
+from pathlib import Path
 from typing import Annotated, Literal
 
 import anyio
@@ -95,6 +96,19 @@ def _proxies_from_env() -> list[str] | None:
     raw = os.environ.get("JOBSPY_PROXIES", "")
     proxies = [p.strip() for p in raw.split(",") if p.strip()]
     return proxies or None
+
+
+def _ca_cert_from_env() -> str | None:
+    raw = (os.environ.get("JOBSPY_CA_CERT") or "").strip()
+    if not raw:
+        return None
+    path = Path(raw).expanduser()
+    if not path.is_file():
+        raise ToolError(
+            "JOBSPY_CA_CERT is set but is not a readable file. "
+            "Pick a CA bundle in the extension settings or clear the field."
+        )
+    return str(path)
 
 
 def _validate_country(value: str) -> None:
@@ -230,7 +244,7 @@ async def search_jobs(
             hours_old=hours_old,
             offset=offset,
             proxies=_proxies_from_env(),
-            ca_cert=os.environ.get("JOBSPY_CA_CERT") or None,
+            ca_cert=_ca_cert_from_env(),
             description_format="markdown",
             linkedin_fetch_description=include_description and "linkedin" in sites,
             verbose=0,

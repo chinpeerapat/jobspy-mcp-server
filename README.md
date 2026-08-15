@@ -8,6 +8,21 @@ Job boards aggressively block datacenter IPs, and JobSpy depends on `tls-client`
 
 ## Installation
 
+### Claude Desktop (MCPB, one-click)
+
+Download the `.mcpb` from [Releases](https://github.com/chinpeerapat/jobspy-mcp-server/releases) and open it with Claude Desktop (or drag the file onto the app). The host's UV runtime installs Python and dependencies on first launch — you do not need a local Python toolchain.
+
+Optional install-time settings: proxies and a CA certificate bundle (for proxied HTTPS). See [PRIVACY.md](PRIVACY.md).
+
+To pack a bundle from this repo:
+
+```bash
+bash scripts/build-mcpb.sh
+# → dist/jobspy-mcp-server-<version>.mcpb
+```
+
+### From source (stdio)
+
 Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -19,9 +34,9 @@ Note: `python-jobspy` is pinned to a GitHub commit ahead of the PyPI release (wh
 
 ## Usage
 
-### Claude Desktop
+### Claude Desktop (manual stdio)
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%/Claude/claude_desktop_config.json` (Windows):
+If you are not using the MCPB, add this to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%/Claude/claude_desktop_config.json` (Windows):
 
 ```json
 {
@@ -150,6 +165,7 @@ Version 2.0 is a ground-up rewrite of the 1.x server.
 uv sync --extra dev
 uv run pytest            # in-memory tests, scraping mocked
 npx @modelcontextprotocol/inspector uv run jobspy-mcp-server   # interactive testing
+bash scripts/build-mcpb.sh   # pack Claude Desktop bundle → dist/*.mcpb
 ```
 
 ## Docker (HTTP mode)
@@ -170,7 +186,7 @@ Scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`
 
 ## Distribution status
 
-The supported path today is local stdio (clone + `uv sync`). Publishing to PyPI is currently blocked because `python-jobspy` is pinned to a git commit (PyPI rejects direct URL dependencies) — switch to a released version once upstream tags one. For wider distribution, the upgrade paths are an MCPB bundle (requires a privacy policy) or a hosted streamable-HTTP deployment with proxies.
+The supported distribution path is the **MCPB bundle** (Claude Desktop one-click install). Clone + `uv sync` is still the right workflow for development. Publishing to PyPI is currently blocked because `python-jobspy` is pinned to a git commit (PyPI rejects direct URL dependencies) — switch to a released version once upstream tags one. Hosted streamable-HTTP is possible if you bring your own proxies; job boards block datacenter IPs.
 
 ## License
 
