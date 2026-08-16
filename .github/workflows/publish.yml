@@ -1,9 +1,9 @@
+# PyPI is blocked while python-jobspy is a git URL dependency.
+# Re-enable the tag trigger after switching to a PyPI release of python-jobspy.
 name: Publish to PyPI
 
 on:
-  push:
-    tags:
-      - 'v*.*.*'
+  workflow_dispatch:
 
 jobs:
   build-and-publish:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
       - name: Install build & twine
         run: pip install --upgrade build twine
       - name: Build package

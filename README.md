@@ -10,15 +10,16 @@ Job boards aggressively block datacenter IPs, and JobSpy depends on `tls-client`
 
 ### Claude Desktop (MCPB, one-click)
 
-Download the `.mcpb` from [Releases](https://github.com/chinpeerapat/jobspy-mcp-server/releases) and open it with Claude Desktop (or drag the file onto the app). The host's UV runtime installs Python and dependencies on first launch — you do not need a local Python toolchain.
+Download [`jobspy-mcp-server.mcpb`](https://github.com/chinpeerapat/jobspy-mcp-server/releases/download/mcpb-latest/jobspy-mcp-server.mcpb) (rolling build from `main`) and open it with Claude Desktop, or drag the file onto the app. Versioned files live on [Releases](https://github.com/chinpeerapat/jobspy-mcp-server/releases). The host's UV runtime installs Python and dependencies on first launch — you do not need a local Python toolchain.
 
 Optional install-time settings: proxies and a CA certificate bundle (for proxied HTTPS). See [PRIVACY.md](PRIVACY.md).
 
-To pack a bundle from this repo:
+CI packs and publishes the bundle on every push to `main`. To pack locally:
 
 ```bash
 bash scripts/build-mcpb.sh
 # → dist/jobspy-mcp-server-<version>.mcpb
+# → dist/jobspy-mcp-server.mcpb
 ```
 
 ### From source (stdio)
@@ -187,6 +188,22 @@ Scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`
 ## Distribution status
 
 The supported distribution path is the **MCPB bundle** (Claude Desktop one-click install). Clone + `uv sync` is still the right workflow for development. Publishing to PyPI is currently blocked because `python-jobspy` is pinned to a git commit (PyPI rejects direct URL dependencies) — switch to a released version once upstream tags one. Hosted streamable-HTTP is possible if you bring your own proxies; job boards block datacenter IPs.
+
+## Releasing
+
+Every push to `main` runs tests, packs the MCPB, and updates the [`mcpb-latest`](https://github.com/chinpeerapat/jobspy-mcp-server/releases/tag/mcpb-latest) prerelease (stable filename `jobspy-mcp-server.mcpb`).
+
+To cut a numbered GitHub Release:
+
+1. Bump `version` in both `pyproject.toml` and `manifest.json` (they must match).
+2. Commit, then tag and push:
+
+```bash
+git tag v2.0.1
+git push origin v2.0.1
+```
+
+The tag must be `v` + the package version. CI attaches `jobspy-mcp-server-<version>.mcpb` to that release. Do not commit `dist/*.mcpb` — GitHub Releases is the publish location.
 
 ## License
 

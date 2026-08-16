@@ -8,11 +8,19 @@ cd "$ROOT"
 VERSION="$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])')"
 NAME="$(python3 -c 'import json; print(json.load(open("manifest.json"))["name"])')"
 OUT_DIR="${ROOT}/dist"
-OUT_FILE="${OUT_DIR}/${NAME}-${VERSION}.mcpb"
+VERSIONED="${OUT_DIR}/${NAME}-${VERSION}.mcpb"
+STABLE="${OUT_DIR}/${NAME}.mcpb"
 
 npx --yes @anthropic-ai/mcpb validate "${ROOT}/manifest.json"
 mkdir -p "${OUT_DIR}"
-npx --yes @anthropic-ai/mcpb pack "${ROOT}" "${OUT_FILE}"
+npx --yes @anthropic-ai/mcpb pack "${ROOT}" "${VERSIONED}"
+cp "${VERSIONED}" "${STABLE}"
+if command -v sha256sum >/dev/null; then
+  (cd "${OUT_DIR}" && sha256sum "$(basename "${VERSIONED}")" "$(basename "${STABLE}")" > SHA256SUMS)
+else
+  (cd "${OUT_DIR}" && shasum -a 256 "$(basename "${VERSIONED}")" "$(basename "${STABLE}")" > SHA256SUMS)
+fi
 
-echo "Packed ${OUT_FILE}"
-npx --yes @anthropic-ai/mcpb info "${OUT_FILE}"
+echo "Packed ${VERSIONED}"
+echo "Stable  ${STABLE}"
+npx --yes @anthropic-ai/mcpb info "${VERSIONED}"

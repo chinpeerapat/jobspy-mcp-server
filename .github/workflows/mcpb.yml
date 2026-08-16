@@ -1,10 +1,15 @@
-name: Pack MCPB
+name: MCPB
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: mcpb-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pack:
@@ -13,26 +18,72 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Test
+        run: |
+          uv sync --extra dev
+          uv run pytest
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Check tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])')"
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "Git tag v${TAG} does not match manifest/pyproject version ${VERSION}" >&2
+            exit 1
+          fi
+
       - name: Pack bundle
         run: bash scripts/build-mcpb.sh
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: mcpb
-          path: dist/*.mcpb
-      - name: Attach to GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+          path: |
+            dist/*.mcpb
+            dist/SHA256SUMS
+
+      - name: Publish rolling latest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          NOTES="Automated MCPB build from [\`${SHORT_SHA}\`](https://github.com/${{ github.repository }}/commit/${GITHUB_SHA}) on \`main\`.
+
+          Stable download: \`jobspy-mcp-server.mcpb\` (always the current main build)."
+          if gh release view mcpb-latest >/dev/null 2>&1; then
+            gh release upload mcpb-latest dist/*.mcpb dist/SHA256SUMS --clobber
+            gh release edit mcpb-latest --notes "$NOTES" --prerelease
+          else
+            gh release create mcpb-latest dist/*.mcpb dist/SHA256SUMS \
+              --title "MCPB (latest main)" \
+              --notes "$NOTES" \
+              --prerelease \
+              --latest=false
+          fi
+
+      - name: Publish versioned release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" dist/*.mcpb --clobber
+            gh release upload "${GITHUB_REF_NAME}" dist/*.mcpb dist/SHA256SUMS --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" dist/*.mcpb \
+            gh release create "${GITHUB_REF_NAME}" dist/*.mcpb dist/SHA256SUMS \
               --title "${GITHUB_REF_NAME}" \
               --generate-notes \
-              --verify-tag
+              --verify-tag \
+              --latest
           fi
