@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "jobspy-mcp-server",
   "display_name": "JobSpy",
-  "version": "2.0.0",
+  "version": "0.2.0",
   "description": "Search live job postings on LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs from your machine.",
   "long_description": "JobSpy scrapes current public listings from major job boards and returns compact records (title, company, location, salary, posted date, URL).\n\nIt runs **locally over stdio** because job boards block datacenter IPs and JobSpy needs a native TLS library. Claude Desktop's UV runtime installs Python and dependencies for you — no separate toolchain setup.\n\n**Tool:** `search_jobs` — read-only search with per-site pagination (`offset`). Descriptions are opt-in and truncated.\n\n**Resources:** `jobspy://sites` (board quirks) and `jobspy://countries` (Indeed/Glassdoor country codes).\n\n**Prompt:** `job-search` — a canned multi-board search workflow.\n\nOptional proxies and a custom CA bundle can be set at install time. This server does not apply to jobs, store searches, or send your queries anywhere except the job boards you ask it to scrape.",
   "author": {

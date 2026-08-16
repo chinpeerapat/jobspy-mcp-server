@@ -199,8 +199,8 @@ To cut a numbered GitHub Release:
 2. Commit, then tag and push:
 
 ```bash
-git tag v2.0.1
-git push origin v2.0.1
+git tag v0.2.1
+git push origin v0.2.1
 ```
 
 The tag must be `v` + the package version. CI attaches `jobspy-mcp-server-<version>.mcpb` to that release. Do not commit `dist/*.mcpb` — GitHub Releases is the publish location.
