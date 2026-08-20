@@ -1,6 +1,6 @@
 # JobSpy MCP Server
 
-An MCP (Model Context Protocol) server that scrapes live job postings from LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs using [python-jobspy](https://github.com/speedyapply/JobSpy). Built on [FastMCP 3.x](https://gofastmcp.com) against the current MCP spec (2025-11-25).
+An MCP (Model Context Protocol) server that scrapes live job postings from LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs using [python-jobspy](https://github.com/speedyapply/JobSpy). Built on [FastMCP 4](https://gofastmcp.com) against MCP spec **2026-07-28** (sessionless core), while still serving older handshake-era clients.
 
 ## Why local?
 
@@ -67,26 +67,23 @@ uv run jobspy-mcp-server --http --port 8000
 # MCP endpoint: http://127.0.0.1:8000/mcp
 ```
 
+HTTP is **sessionless by default** (MCP 2026-07-28): each request is self-contained, so any worker can handle the next call. Job searches already send everything they need in the request (page with `offset`).
+
 Set `JOBSPY_HTTP_TOKEN` to require a bearer token; without it the endpoint is unauthenticated and should stay on localhost.
 
-#### `--stateless` (HTTP only, opt-in)
+#### `--stateful` (HTTP only, opt-in)
 
-By default HTTP mode keeps a short-lived session per client in memory. That is the right default for one process.
-
-If you run more than one process — several workers, or a load balancer in front of several containers — those sessions live on whichever process handled the first request. The next request can land on a different process and fail.
-
-`--stateless` turns sessions off. Each request is handled on its own, so any process can take the next call. Job searches already send everything they need in the request (page with `offset`), so this server does not depend on sessions.
+Use `--stateful` only for legacy handshake-era clients that need a live session. That requires sticky routing if you run more than one process.
 
 ```bash
-uv run jobspy-mcp-server --http --stateless --port 8000
+uv run jobspy-mcp-server --http --stateful --port 8000
 ```
 
-Notes:
+`--stateless` is still accepted and matches the HTTP default. `--stateless` / `--stateful` without `--http` is an error.
 
-- Requires `--http`. Stdio is unchanged, and `--stateless` without `--http` is an error.
-- A single `--http` process does not need it.
-- Progress heartbeats during a scrape still work; they go out on that same request, not via a stored session.
-- Do not use this as a reason to run the scraper serverless. Job boards block datacenter IPs, and JobSpy needs a native TLS library.
+Progress heartbeats during a scrape still work; they go out on that same request.
+
+Do not use HTTP as a reason to run the scraper serverless. Job boards block datacenter IPs, and JobSpy needs a native TLS library.
 
 ## Environment variables
 
@@ -132,7 +129,7 @@ Version 2.0 is a ground-up rewrite of the 1.x server.
 
 ### Changes
 
-- **Framework**: migrated from the legacy FastMCP 1.0 bundled in the `mcp` SDK to standalone [FastMCP 3.x](https://gofastmcp.com), targeting the current MCP spec (2025-11-25, Streamable HTTP transport).
+- **Framework**: [FastMCP 4](https://gofastmcp.com) on MCP spec **2026-07-28** (sessionless core), with negotiation for older handshake-era clients. Catalogs (`tools/list`, resources) advertise a 5-minute public cache TTL.
 - **Layout**: flat `jobspy_mcp_server/` package replaced by a `src/jobspy_mcp/` layout; locking moved from `requirements.lock` to `uv.lock`.
 - **Tool surface**: one focused `search_jobs` tool instead of four. Static catalogs became MCP resources (`jobspy://sites`, `jobspy://countries`) and search tips became the `job-search` prompt — this keeps the per-turn token cost of tool schemas low.
 - **Output**: structured content with a declared output schema (`count`, `offset`, `results_per_site`, `sites_queried`, `truncated`, `next_offset`, `note`, `jobs[]`) alongside the JSON text block. Records are compact; descriptions are opt-in and truncated at 1,500 chars.
@@ -176,11 +173,11 @@ docker build -t jobspy-mcp-server .
 docker run --rm -p 8000:8000 jobspy-mcp-server
 ```
 
-The image serves Streamable HTTP on port 8000, with sessions on (same as `--http` without `--stateless`). To turn sessions off:
+The image serves Streamable HTTP on port 8000, sessionless (MCP 2026-07-28). To keep legacy sessions:
 
 ```bash
 docker run --rm -p 8000:8000 jobspy-mcp-server \
-  jobspy-mcp-server --http --stateless --host 0.0.0.0 --port 8000
+  jobspy-mcp-server --http --stateful --host 0.0.0.0 --port 8000
 ```
 
 Scraping from cloud IPs is likely to get blocked; pass proxies (`JOBSPY_PROXIES`) or prefer running locally.

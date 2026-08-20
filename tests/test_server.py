@@ -254,17 +254,24 @@ async def test_prompt():
         assert "data engineer" in text and "Bangkok" in text
 
 
-def test_parse_args_http_defaults_keep_sessions():
+def test_parse_args_http_defaults_to_stateless():
     args = parse_args(["--http"])
     assert args.http is True
-    assert args.stateless is False
+    assert args.stateless_http is True
+    assert args.stateful is False
 
 
 def test_parse_args_stateless_with_http():
     args = parse_args(["--http", "--stateless", "--port", "9000"])
     assert args.http is True
-    assert args.stateless is True
+    assert args.stateless_http is True
     assert args.port == 9000
+
+
+def test_parse_args_stateful_with_http():
+    args = parse_args(["--http", "--stateful"])
+    assert args.http is True
+    assert args.stateless_http is False
 
 
 def test_parse_args_stateless_requires_http():
@@ -272,7 +279,17 @@ def test_parse_args_stateless_requires_http():
         parse_args(["--stateless"])
 
 
-def test_main_passes_stateless_http(monkeypatch):
+def test_parse_args_stateful_requires_http():
+    with pytest.raises(SystemExit):
+        parse_args(["--stateful"])
+
+
+def test_parse_args_stateless_and_stateful_conflict():
+    with pytest.raises(SystemExit):
+        parse_args(["--http", "--stateless", "--stateful"])
+
+
+def test_main_http_defaults_stateless(monkeypatch):
     from jobspy_mcp import server
 
     called: dict = {}
@@ -282,10 +299,27 @@ def test_main_passes_stateless_http(monkeypatch):
 
     monkeypatch.delenv("JOBSPY_HTTP_TOKEN", raising=False)
     monkeypatch.setattr(server.mcp, "run", fake_run)
-    monkeypatch.setattr("sys.argv", ["jobspy-mcp-server", "--http", "--stateless"])
+    monkeypatch.setattr("sys.argv", ["jobspy-mcp-server", "--http"])
     server.main()
     assert called["transport"] == "http"
     assert called["stateless_http"] is True
+    assert called["json_response"] is True
+
+
+def test_main_passes_stateful_http(monkeypatch):
+    from jobspy_mcp import server
+
+    called: dict = {}
+
+    def fake_run(**kwargs):
+        called.update(kwargs)
+
+    monkeypatch.delenv("JOBSPY_HTTP_TOKEN", raising=False)
+    monkeypatch.setattr(server.mcp, "run", fake_run)
+    monkeypatch.setattr("sys.argv", ["jobspy-mcp-server", "--http", "--stateful"])
+    server.main()
+    assert called["stateless_http"] is False
+    assert called["json_response"] is False
 
 
 def test_ca_cert_from_env_missing_file(monkeypatch, tmp_path):
@@ -312,8 +346,8 @@ async def test_tool_annotations_and_schema():
     async with Client(mcp) as client:
         tools = await client.list_tools()
     tool = next(t for t in tools if t.name == "search_jobs")
-    assert tool.annotations.readOnlyHint is True
-    assert tool.annotations.destructiveHint is False
-    assert tool.annotations.openWorldHint is True
-    assert tool.outputSchema is not None
-    assert "jobs" in tool.outputSchema.get("properties", {})
+    assert tool.annotations.read_only_hint is True
+    assert tool.annotations.destructive_hint is False
+    assert tool.annotations.open_world_hint is True
+    assert tool.output_schema is not None
+    assert "jobs" in tool.output_schema.get("properties", {})

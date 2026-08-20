@@ -1,8 +1,8 @@
-"""JobSpy MCP server built on FastMCP 3.x.
+"""JobSpy MCP server built on FastMCP 4 (MCP spec 2026-07-28).
 
 Exposes one search tool, two static resources (sites, countries), and a
-job-search prompt. Runs on stdio by default; pass --http for streamable HTTP.
-Add --stateless with --http so any worker can handle any request (no sessions).
+job-search prompt. Runs on stdio by default; pass --http for Streamable HTTP.
+HTTP is sessionless by default so any worker can handle any request.
 
 Environment variables:
     JOBSPY_PROXIES     Comma-separated proxy list passed to JobSpy.
@@ -22,7 +22,7 @@ from typing import Annotated, Literal
 import anyio
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
-from fastmcp.tools.tool import ToolResult
+from fastmcp.tools import ToolResult
 from jobspy import scrape_jobs
 from jobspy.model import Country
 from mcp.types import TextContent, ToolAnnotations
@@ -89,6 +89,8 @@ mcp = FastMCP(
         "Indeed/Glassdoor countries are documented in the jobspy://sites and "
         "jobspy://countries resources."
     ),
+    cache_ttl=300,
+    cache_scope="public",
 )
 
 
@@ -125,10 +127,10 @@ def _validate_country(value: str) -> None:
 @mcp.tool(
     annotations=ToolAnnotations(
         title="Search jobs",
-        readOnlyHint=True,
-        destructiveHint=False,
-        idempotentHint=True,
-        openWorldHint=True,
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=True,
     ),
     output_schema=SearchJobsResult.model_json_schema(),
 )
@@ -403,15 +405,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--stateless",
         action="store_true",
         help=(
-            "HTTP only: do not keep per-client sessions. Use this with multiple "
-            "workers or a load balancer so any process can handle the next request."
+            "HTTP only: sessionless requests (MCP 2026-07-28 default). "
+            "Safe with multiple workers or a load balancer. This is the HTTP default."
+        ),
+    )
+    parser.add_argument(
+        "--stateful",
+        action="store_true",
+        help=(
+            "HTTP only: keep per-client sessions (legacy handshake-era clients). "
+            "Requires sticky routing if you run more than one process."
         ),
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args(argv)
+    if args.stateless and args.stateful:
+        parser.error("--stateless and --stateful cannot be used together")
     if args.stateless and not args.http:
         parser.error("--stateless requires --http")
+    if args.stateful and not args.http:
+        parser.error("--stateful requires --http")
+    args.stateless_http = args.http and not args.stateful
     return args
 
 
@@ -434,7 +449,8 @@ def main() -> None:
             transport="http",
             host=args.host,
             port=args.port,
-            stateless_http=args.stateless,
+            stateless_http=args.stateless_http,
+            json_response=args.stateless_http,
         )
     else:
         mcp.run()

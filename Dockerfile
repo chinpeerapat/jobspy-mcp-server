@@ -19,4 +19,4 @@ COPY src ./src
 RUN uv pip install --system --no-cache .
 
 EXPOSE 8000
-CMD ["jobspy-mcp-server", "--http", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["jobspy-mcp-server", "--http", "--stateless", "--host", "0.0.0.0", "--port", "8000"]

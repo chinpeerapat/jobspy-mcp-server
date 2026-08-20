@@ -17,12 +17,16 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "fastmcp>=3.4,<4",
+    "fastmcp==4.0.0b3",
     # Pinned to GitHub main: PyPI (1.1.82, Jul 2025) is missing LinkedIn/Naukri fixes
     "python-jobspy @ git+https://github.com/speedyapply/JobSpy.git@fda080a373e8226f3fd60635323f5da9af9892b1",
     "pandas>=2.1.0",
-    "pydantic>=2.0.0",
+    "pydantic>=2.12.0",
 ]
+
+[tool.uv]
+# uv only allows prereleases for packages named here; fastmcp-slim is transitive.
+constraint-dependencies = ["fastmcp-slim==4.0.0b3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0", "pytest-asyncio>=0.24.0"]
