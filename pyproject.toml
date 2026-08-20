@@ -22,11 +22,11 @@ keywords = ["mcp", "jobspy", "jobs", "scraping", "server"]
 urls = { "Homepage" = "https://github.com/yourorg/jobspy-mcp-server", "Source" = "https://github.com/yourorg/jobspy-mcp-server" }
 requires-python = ">=3.10"
 dependencies = [
-    "fastmcp>=0.2.0",
-    "mcp>=1.1.0",
-    "jobspy>=1.1.82",
+    "mcp[cli]>=2.0.0",
+    "python-jobspy>=1.1.82",
     "pandas>=2.1.0",
     "pydantic>=2.0.0",
+    "uvicorn[standard]>=0.30.0",
 ]
 
 [project.optional-dependencies]
@@ -51,7 +51,11 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["test"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = [
+    "integration: tests that require JobSpy and network access",
+    "slow: slow tests that hit live job boards",
+]

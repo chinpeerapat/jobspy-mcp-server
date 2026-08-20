@@ -1,5 +1,3 @@
-# Ignore uv.lock - let uv generate it
-
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

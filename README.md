@@ -1,16 +1,17 @@
 # JobSpy MCP Server
 
-A modern MCP (Model Context Protocol) server that provides job scraping capabilities using the JobSpy library. Built with the latest FastMCP framework for seamless integration with Claude Desktop and other MCP clients.
+A modern MCP (Model Context Protocol) server that provides job scraping capabilities using the JobSpy library. Supports **Stateless Streamable HTTP** for remote/multi-worker deploys and **stdio** for local clients like Claude Desktop.
 
 ## 🚀 Features
 
 - **Multi-site job scraping**: Search across 8 major job boards (LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, BDJobs)
 - **Advanced filtering**: Filter by job type, location, posting date, remote work, salary range, and more
-- **Real-time progress**: Get live updates during job searches with progress indicators
-- **Rich formatting**: Beautifully formatted job results with all relevant details
-- **Modern MCP implementation**: Built with FastMCP for 2025 MCP protocol compliance
-- **Error handling**: Robust error handling with informative messages
-- **Comprehensive tools**: Multiple tools for job searching, country/site information, and search tips
+- **Stateless Streamable HTTP**: No server-side sessions — safe for multi-worker and load-balanced deploys (`stateless_http` + JSON responses)
+- **stdio for local clients**: Claude Desktop and other local hosts still work over stdio
+- **Structured results**: Job listings returned as JSON (`structuredContent`) with pagination (`has_more`, `next_offset`)
+- **MCP 2026-07-28**: Built with Python SDK v2 (`MCPServer`), sessionless Streamable HTTP, cacheable catalogs
+- **Error handling**: Tool failures set `isError` so clients can retry
+- **One search tool**: Sites and countries are resources; search tips are a prompt
 
 ## 📦 Installation
 
@@ -32,26 +33,41 @@ pip install -e .
 
 ### Install Dependencies Manually
 ```bash
-pip install mcp>=1.1.0 python-jobspy>=1.1.82 pandas>=2.1.0 pydantic>=2.0.0
+pip install "mcp[cli]>=2.0.0" python-jobspy>=1.1.82 pandas>=2.1.0 pydantic>=2.0.0 "uvicorn[standard]>=0.30.0"
 ```
 
 ## 🔧 Usage
 
-### Run with uv (Recommended)
+### Local (stdio) — Claude Desktop
 ```bash
-# Development mode with auto-reload
-uv run mcp dev -m jobspy_mcp_server
+# Default transport is stdio
+uv run jobspy-mcp-server
 
-# Production mode
-uv run mcp run -m jobspy_mcp_server
-
-# Direct execution
+# Or
 uv run python -m jobspy_mcp_server
 ```
 
-### Run with Python
+### Remote (Stateless Streamable HTTP)
 ```bash
-python -m jobspy_mcp_server
+# Direct
+uv run jobspy-mcp-server --transport streamable-http --host 127.0.0.1 --port 8000
+
+# Bind all interfaces (Docker / LAN). Set MCP_ALLOWED_HOSTS for the public hostname.
+uv run jobspy-mcp-server --transport streamable-http --host 0.0.0.0 --port 8000
+
+# Or via env
+MCP_TRANSPORT=streamable-http HOST=127.0.0.1 PORT=8000 uv run jobspy-mcp-server
+
+# Multi-worker (requires stateless mode — already enabled)
+uvicorn jobspy_mcp_server.server:app --host 0.0.0.0 --port 8000 --workers 4
+```
+
+MCP endpoint: `http://localhost:8000/mcp`
+
+### Docker
+```bash
+docker build -t jobspy-mcp-server .
+docker run --rm -p 8000:8000 jobspy-mcp-server
 ```
 
 ### Install in Claude Desktop
@@ -94,16 +110,19 @@ Alternative configuration (direct Python execution):
 }
 ```
 
-## 🛠️ Available Tools
+For a remote Stateless HTTP server, point your MCP client at:
+`http://<host>:8000/mcp`
+## Tools, resources, and prompts
 
-### 1. `scrape_jobs_tool`
-Search for jobs across multiple job boards with comprehensive filtering options.
+### Tool: `jobspy_search_jobs`
+Search across LinkedIn, Indeed, Glassdoor, ZipRecruiter, Google Jobs, Bayt, Naukri, and BDJobs.
+Returns structured listings plus `has_more` / `next_offset` for pagination.
 
 **Parameters:**
 - `search_term` (required): Job keywords (e.g., "software engineer", "data scientist")
 - `location`: Job location (e.g., "San Francisco, CA", "Remote")
-- `site_name`: List of job boards to search (default: ["indeed", "linkedin", "zip_recruiter", "google"])
-- `results_wanted`: Number of results (1-1000, default: 15)
+- `site_name`: List of job boards (default: ["indeed", "linkedin", "zip_recruiter", "google"])
+- `results_wanted`: Number of results (1-100, default: 15)
 - `job_type`: Employment type ("fulltime", "parttime", "internship", "contract")
 - `is_remote`: Filter remote jobs only (default: false)
 - `hours_old`: Filter by posting recency in hours
@@ -111,17 +130,16 @@ Search for jobs across multiple job boards with comprehensive filtering options.
 - `easy_apply`: Filter jobs with easy apply (default: false)
 - `country_indeed`: Country for Indeed/Glassdoor (default: "usa")
 - `linkedin_fetch_description`: Get full LinkedIn descriptions (slower, default: false)
-- `offset`: Pagination offset (default: 0)
-- `verbose`: Logging level (0-2, default: 1)
+- `offset`: Pagination offset (default: 0). Pass `next_offset` from the previous result.
 
-### 2. `get_supported_countries`
-Get the complete list of supported countries for job searches.
+### Resource: `jobspy://countries`
+JSON list of country identifiers for `country_indeed`.
 
-### 3. `get_supported_sites`
-Get detailed information about all supported job board sites.
+### Resource: `jobspy://sites`
+JSON list of supported job boards for `site_name`.
 
-### 4. `get_job_search_tips`
-Get comprehensive tips and best practices for effective job searching.
+### Prompt: `jobspy_search_guide`
+Search tips (site choice, filters, pagination).
 
 ## 💡 Example Queries
 
@@ -156,7 +174,7 @@ The server supports 50+ countries including:
 - India, Singapore, Japan, South Korea
 - And many more...
 
-Use `get_supported_countries` tool for the complete list.
+Read the `jobspy://countries` resource for the complete list.
 
 ## 🚨 Rate Limiting & Best Practices
 
@@ -213,10 +231,10 @@ pip install pytest
 pytest
 
 # Run specific tests
-uv run pytest test_jobspy_mcp.py -v
+uv run pytest test/test_jobspy_mcp.py -v
 
 # Run integration tests only
-uv run pytest test_jobspy_mcp.py::TestJobSpyIntegration -v
+uv run pytest test/test_jobspy_mcp.py::TestJobSpyIntegration -v
 ```
 
 ## 🤝 Contributing
@@ -255,28 +273,17 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ### Getting Help
 
-1. Check the comprehensive `get_job_search_tips` tool
+1. Use the `jobspy_search_guide` prompt
 2. Review the example queries above
 3. Start with small searches and expand gradually
-4. Use verbose logging (`verbose=2`) for debugging
+4. Read `jobspy://sites` if a board name is rejected
 
 ## 🚀 Quick Start
 
 1. Install: `uv sync`
-2. Test: `uv run mcp dev -m jobspy_mcp_server`  
-3. Configure Claude Desktop with the server
-
-## 🐍 Direct Python Execution
-
-After installation, you can also run the server directly:
-
-```bash
-# Run with Python module syntax
-python -m jobspy_mcp_server
-
-# Run with uv
-uv run python -m jobspy_mcp_server
-```
-4. Ask Claude: "Find me remote Python jobs using JobSpy"
+2. Local: `uv run jobspy-mcp-server` (stdio)
+3. Remote: `uv run jobspy-mcp-server --transport streamable-http`
+4. Configure Claude Desktop (stdio) or point an MCP client at `http://localhost:8000/mcp`
+5. Ask: "Find me remote Python jobs using JobSpy"
 
 Happy job hunting! 🎯

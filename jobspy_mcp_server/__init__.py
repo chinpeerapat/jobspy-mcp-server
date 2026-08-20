@@ -1,16 +1,25 @@
 """JobSpy MCP Server package.
 
 This package provides job scraping capabilities using the JobSpy library.
-Built with FastMCP for modern MCP protocol compliance.
+Uses Stateless Streamable HTTP for scalable MCP deployments.
 """
 
-# Import from the server module within the package
-from .server import main, scrape_jobs_tool, get_supported_countries, get_supported_sites, get_job_search_tips
+from .server import (
+    VERSION,
+    create_app,
+    jobspy_search_jobs,
+    main,
+    search_guide_text,
+    supported_countries,
+    supported_sites,
+)
 
 __all__ = [
+    "VERSION",
     "main",
-    "scrape_jobs_tool",
-    "get_supported_countries",
-    "get_supported_sites",
-    "get_job_search_tips",
+    "create_app",
+    "jobspy_search_jobs",
+    "supported_countries",
+    "supported_sites",
+    "search_guide_text",
 ]
